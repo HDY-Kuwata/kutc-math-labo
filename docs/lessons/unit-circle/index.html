@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1118">
+<title>WAVE TRACE — 円から波をつくる</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#101a23;--line:#2b3c49;--text:#edf6fa;--muted:#a6bac8;--mint:#61f5d0;--gold:#ffc379;font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 3%,#152b35,transparent 44%),var(--bg);color:var(--text)}main{max-width:1200px;margin:auto;padding:0 24px 28px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);min-height:62px}.brand{font-weight:900;letter-spacing:.16em}.brand b{color:var(--mint);margin-right:8px;font-size:1.4rem}.meta,.eyebrow{font:700 .73rem ui-monospace,monospace;letter-spacing:.13em;color:var(--mint)}.hero{padding:30px 0 22px}h1{font-size:clamp(2rem,5vw,4.25rem);letter-spacing:-.065em;margin:.14em 0 .18em;line-height:1.15}h1 span{color:var(--mint)}p{line-height:1.65;margin:.35em 0;color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}button{cursor:pointer;color:var(--text);background:#172632;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:7px 11px;font:inherit;font-weight:700}button:hover{border-color:var(--mint)}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button[aria-current="step"],button[aria-pressed="true"]{background:#163c39;border-color:#56cdb2;color:#a2ffe9}button:disabled{opacity:.4;cursor:default}.steps button{font-size:.86rem;text-align:left}.steps small{display:inline-block;color:var(--mint);margin-right:.5em;font-family:monospace}.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(255px,1fr);gap:12px}.board,.mission{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0;overflow:hidden}.bar,.legend,.transport,.options{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}#angle{font:700 1.25rem ui-monospace,monospace;color:var(--gold)}.stage{position:relative;background:#0d171f}.stage canvas{display:block;width:100%;height:100%;touch-action:none}.legend{padding:9px 16px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line)}.sin{color:var(--mint)}.cos{color:var(--gold)}.transport,.options{padding:10px 16px;border-top:1px solid var(--line)}.transport label{display:flex;gap:8px;align-items:center;flex:1;min-width:140px;font-size:.85rem}.transport input{width:100%;min-height:36px;accent-color:var(--mint)}.transport select{font:inherit;color:inherit;background:#172632;border:1px solid var(--line);border-radius:6px;padding:5px}.transport label:has(#speed){flex:0 0 auto;min-width:0;white-space:nowrap}.options label{font-size:.82rem;display:inline-flex;align-items:center;gap:4px;min-height:44px}.options select{background:#172632;color:var(--text);padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit}.mission{padding:16px;display:flex;flex-direction:column;gap:12px}.mission h2{margin:0;font-size:1.35rem;line-height:1.45}.mission p{font-size:.91rem}.formula{background:#0b151d;border:1px solid var(--line);border-radius:9px;padding:12px 9px;overflow:auto;min-height:46px;font-size:.95rem}.formula div+div{margin-top:8px}.answers,.nav{display:flex;gap:6px;flex-wrap:wrap}.nav{margin-top:auto}.nav button{flex:1}.primary{background:var(--mint);color:#0a251f;border-color:var(--mint)}#feedback{min-height:2.7em;color:#d2fff1;font-size:.84rem}.progress{height:5px;background:#2c3e4a;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--mint)}[hidden]{display:none!important}
+@media(max-width:760px){main{padding:0 12px 18px}.grid{grid-template-columns:1fr}.hero{padding:20px 0 16px}.steps button{text-align:center;padding:5px 1px;font-size:.74rem}.steps small{display:block;margin:0}.mission{gap:8px}.meta{letter-spacing:.04em}.bar,.transport,.legend,.options{padding-left:10px;padding-right:10px}}
+.plot-labels{position:absolute;inset:0;pointer-events:none}.plot-labels span{position:absolute;white-space:nowrap;font-size:12px;line-height:12px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><b>∿</b>WAVE TRACE</div><span class="meta">三角関数 / 単位円</span></header>
+<section class="hero"><h1>円を回せ。<span>波が生まれる。</span></h1><p>白い点をつかんで回そう。点の高さを、グラフで追いかけてみよう。</p></section>
+<nav class="steps" aria-label="学習ステップ"></nav>
+<div class="grid">
+<section class="board" aria-label="単位円とグラフ">
+<div class="bar"><span class="eyebrow">単位円 → 波形</span><output id="angle" for="slider"></output></div>
+<div class="stage" id="stage"></div>
+<div class="legend"><span>○ 点 P</span><span class="sin">━ ● 高さ</span><span class="cos" id="cos-key">┅ ■ 横の位置</span><span>┄ 対応線</span></div>
+<p id="graphics-mode" class="legend">描画モード　Canvas 2D</p>
+<div class="transport"><button id="play" type="button">▶ 再生</button><label>回転角<input id="slider" type="range" min="0" max="360" step="1"></label><label>速度 <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option></select> 倍</label><button id="reset" type="button" aria-label="最初からやり直す">↻</button></div>
+<div class="options" id="options" hidden>
+<label><input type="checkbox" id="cos" checked> cos</label>
+<label><input type="checkbox" id="guides" checked> 対応線</label>
+<label><input type="checkbox" id="radian"> ラジアン</label>
+<label>方向 <select id="direction"><option value="1">反時計回り</option><option value="-1">時計回り</option></select></label>
+
+</div>
+</section>
+<aside class="mission" aria-labelledby="mission-title">
+<div class="eyebrow" id="mission-number"></div><h2 id="mission-title"></h2><p id="mission-copy"></p>
+<div class="formula" id="formula"></div><div id="answers" class="answers"></div>
+<div id="progress" class="progress" role="progressbar" aria-label="記録した角度の割合" aria-valuemin="0" aria-valuemax="100" hidden><span></span></div>
+<div id="feedback" role="status"></div>
+<div class="nav"><button id="prev" type="button">← 前へ</button><button class="primary" id="next" type="button">次へ →</button></div>
+</aside>
+</div>
+</main>
+<script>
+'use strict';
+const lessons = [
+  ['点の高さを追え','白い点を回してみよう。円の中心より上なら高さは正、下なら負。高さがいちばん大きくなるのは何度？',['0°','90°','180°']],
+  ['点を2つの値で表せ','青の実線は高さ、橙の破線は横の位置。点を180°に動かしたとき、横の位置はいくつ？',['−1','0','1']],
+  ['一周分の波を描け','0°から点を一周させよう。通った角度の高さがグラフに残る。再生ボタンでも記録できる。'],
+  ['半径1から式を見破れ','青と橙の辺は、半径を斜辺とする直角三角形をつくる。辺の長さは座標の絶対値。二つの座標をそれぞれ二乗して足すと、いくつになる？',['0','1','2']],
+  ['2つの波を重ねてみよう','青の頂点と橙の頂点を比べよう。左端から最初に現れる2つの頂点は何度離れている？',['45°','90°','180°']]
+];
+const $ = id => document.getElementById(id);
+const state = { step:0, angle:42, playing:false, trail:new Uint8Array(360), solved:new Set() };
+const tau = 2*Math.PI;
+const point = deg => [Math.cos(deg*tau/360), Math.sin(deg*tau/360)];
+const fixed = n => (Math.abs(n)<.0005 ? 0 : n).toFixed(3);
+const stage = $('stage');
+const raster = document.createElement('canvas');
+const ctx = raster.getContext('2d');
+let width, height, layout;
+let webgl;
+let formulaKey = '', last = 0, frame = 0, pointer = null;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function resize(){
+  raster.setAttribute('role','img');
+  raster.setAttribute('aria-label','単位円と波形。回転角は下のスライダーで変更できます。');
+  width = Math.round(stage.clientWidth);
+  if(!width)return;
+  const stacked = width<505;
+  height = stacked ? 385 : 365;
+  stage.style.height = height+'px';
+  const dpr = Math.min(devicePixelRatio||1,2);
+  raster.width = Math.round(width*dpr);
+  raster.height = Math.round(height*dpr);
+  ctx.setTransform(raster.width/width,0,0,raster.height/height,0,0);
+  const split = Math.round(width*.44);
+  layout = stacked
+    ? { cx:width/2, cy:99, r:66, gx:39, gy:281, gw:width-66, gr:65, stacked }
+    : { cx:split/2, cy:182, r:Math.min(split*.32,113), gx:split+25, gy:182, gw:width-split-50, gr:Math.min(split*.32,113), stacked };
+  draw();
+}
+function mountWebGL(){
+  const T=window.THREE;
+  let renderer;
+  try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});}
+  catch{return;}
+  const scene=new T.Scene();
+  scene.background=new T.Color('#0d171f');
+  const camera=new T.OrthographicCamera(0,1,0,1,.1,10);
+  camera.position.z=2;
+  const mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
+    vertexColors:true,side:T.DoubleSide
+  }));
+  mesh.frustumCulled=false;
+  scene.add(mesh);
+  const labels=document.createElement('div');
+  labels.className='plot-labels';
+  labels.setAttribute('aria-hidden','true');
+  webgl={T,renderer,scene,camera,mesh,labels,vertices:[],colors:[],palette:new Map()};
+  renderer.domElement.setAttribute('role','img');
+  renderer.domElement.setAttribute('aria-label',raster.getAttribute('aria-label'));
+  raster.replaceWith(renderer.domElement,labels);
+  $('graphics-mode').textContent='描画モード　Three.js / WebGL';
+  renderer.domElement.addEventListener('webglcontextlost',()=>{
+    renderer.domElement.replaceWith(raster);
+    labels.remove();
+    webgl=null;
+    $('graphics-mode').textContent='描画モード　Canvas 2D（WebGL 接続切断）';
+    draw();
+  });
+  draw();
+}
+function presentWebGL(){
+  const {T,renderer,scene,camera,mesh}=webgl;
+  if(webgl.width!==width || webgl.height!==height){
+    webgl.width=width;webgl.height=height;
+    camera.right=width;camera.bottom=height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    renderer.setSize(width,height,false);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(webgl.vertices,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(webgl.colors,3));
+  mesh.geometry.dispose();
+  mesh.geometry=geometry;
+  renderer.render(scene,camera);
+}
+function triangle(a,b,c,color){
+  const {T,vertices,colors,palette}=webgl;
+  if(!palette.has(color))palette.set(color,new T.Color(color));
+  const {r,g,b:blue}=palette.get(color);
+  for(const [x,y] of [a,b,c]){
+    vertices.push(x,y,0);
+    colors.push(r,g,blue);
+  }
+}
+function strokeSegment(a,b,color,size){
+  const dx=b[0]-a[0],dy=b[1]-a[1], length=Math.hypot(dx,dy);
+  if(!length)return;
+  const ox=-dy*size/(2*length),oy=dx*size/(2*length);
+  const p=[a[0]+ox,a[1]+oy],q=[a[0]-ox,a[1]-oy];
+  const r=[b[0]+ox,b[1]+oy],s=[b[0]-ox,b[1]-oy];
+  triangle(p,q,r,color);triangle(q,s,r,color);
+}
+function line(points,color,size=1,dash=[]){
+  if(webgl){
+    let index=0,remaining=dash[0];
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      if(!dash.length){strokeSegment(a,b,color,size);continue;}
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const at=d=>[a[0]+(b[0]-a[0])*d/length,a[1]+(b[1]-a[1])*d/length];
+      for(let offset=0;offset<length;){
+        const span=Math.min(remaining,length-offset);
+        if(index===0)strokeSegment(at(offset),at(offset+span),color,size);
+        offset+=span;
+        remaining-=span;
+        if(remaining<.00001){index=1-index;remaining=dash[index];}
+      }
+    }
+    return;
+  }
+  ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=size;ctx.setLineDash(dash);
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);
+}
+function dot(x,y,r,color,square=false){
+  if(webgl){
+    const rim=square?[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r],[x-r,y-r]]
+      : arcPoints(x,y,r,0,tau,r<8?12:96);
+    for(let i=1;i<rim.length;i++)triangle([x,y],rim[i-1],rim[i],color);
+    return;
+  }
+  ctx.fillStyle=color;ctx.beginPath();
+  if(square)ctx.rect(x-r,y-r,2*r,2*r);else ctx.arc(x,y,r,0,tau);
+  ctx.fill();
+}
+function arcPoints(x,y,r,start,end,count=96){
+  return Array.from({length:count+1},(_,i)=>{
+    const angle=start+(end-start)*i/count;
+    return [x+r*Math.cos(angle),y+r*Math.sin(angle)];
+  });
+}
+function label(text,x,y,color='#acc1cf',align='left'){
+  if(webgl){
+    const span=document.createElement('span');
+    span.textContent=text;
+    Object.assign(span.style,{left:x+'px',top:(y-10)+'px',color,
+      transform:align==='center'?'translateX(-50%)':align==='right'?'translateX(-100%)':''});
+    webgl.labels.append(span);
+    return;
+  }
+  ctx.fillStyle=color;ctx.font='12px "BIZ UDPGothic", "Yu Gothic", sans-serif';
+  ctx.textAlign=align;ctx.fillText(text,x,y);
+}
+function curve(first,end,component,color,dash){
+  if(end<=first)return;
+  const {gx,gy,gw,gr}=layout;
+  const points=[];
+  for(let d=first;d<end;d+=2)points.push([gx+d*gw/360,gy-point(d)[component]*gr]);
+  points.push([gx+end*gw/360,gy-point(end)[component]*gr]);
+  line(points,color,2.7,dash);
+}
+function draw(){
+  if(!layout)return;
+  const {cx,cy,r,gx,gy,gw,gr,stacked}=layout;
+  const mint='#61f5d0', gold='#ffc379', grid='#233743', axis='#617786';
+  const [x,y]=point(state.angle);
+  const px=cx+r*x, py=cy-r*y, waveX=gx+gw*state.angle/360, waveY=gy-gr*y;
+  const showCos=state.step===3 || state.step===4 && $('cos').checked;
+  if(webgl){
+    webgl.vertices.length=0;
+    webgl.colors.length=0;
+    webgl.labels.replaceChildren();
+  }else{
+    ctx.fillStyle='#0d171f';ctx.fillRect(0,0,width,height);
+  }
+  for(let i=14;i<width;i+=18)for(let j=12;j<height;j+=18)dot(i,j,.55,'#2a404e',true);
+  label('単位円  /  半径 1',16,25,mint);
+  label(state.step<3?'記録  /  点 P の高さ':'記録  /  sin と cos',stacked?16:gx,stacked?206:25,mint);
+  const ext=r+19;
+  line([[cx-ext,cy],[cx+ext,cy]],axis);
+  line([[cx,cy+ext],[cx,cy-ext]],axis);
+  label('x',cx+ext+3,cy+4);label('y',cx+6,cy-ext+3);
+  label('O',cx-7,cy+15,'#acc1cf','right');
+  dot(cx,cy,r,'#12232d');
+  line(arcPoints(cx,cy,r,0,tau),'#73919f',1.6);
+  line([[cx-r,cy],[cx+r,cy]],axis);line([[cx,cy-r],[cx,cy+r]],axis);
+  for(const v of [-1,0,1]){
+    const yy=gy-v*gr;
+    line([[gx,yy],[gx+gw,yy]],v===0?axis:grid);
+    label(String(v),gx-8,yy+4,'#acc1cf','right');
+  }
+  const ticks=$('radian').checked?['0','π/2','π','3π/2','2π']:['0°','90°','180°','270°','360°'];
+  ticks.forEach((tick,i)=>{
+    const xx=gx+i*gw/4;
+    line([[xx,gy-gr-6],[xx,gy+gr+7]],i===0?axis:grid);
+    label(tick,xx,gy+gr+22,'#acc1cf','center');
+  });
+  label('回転角 θ',gx+gw,gy+gr+39,'#acc1cf','right');
+  if(state.step===2){
+    let start=-1;
+    for(let i=0;i<=360;i++){
+      if(state.trail[i]&&start<0)start=i;
+      if(!state.trail[i]&&start>=0){curve(start,i,1,mint);start=-1;}
+    }
+  }else if(state.step>=3){curve(0,360,1,mint);}
+  else{curve(Math.max(0,state.angle-22),state.angle,1,mint);}
+  if(showCos)curve(0,360,0,gold,[6,5]);
+  if($('guides').checked){
+    const connector = stacked
+      ? [[px,py],[width-11,py],[width-11,waveY],[waveX,waveY]]
+      : [[px,py],[waveX,waveY]];
+    line(connector,'#4e9d92',1.2,[3,5]);
+  }
+  line([[cx,cy],[px,py]],'#eff8fb',2.2);
+  line([[px,cy],[px,py]],mint,3);
+  if(state.step>=1){
+    line([[cx,cy],[px,cy]],gold,3,[6,4]);
+    dot(px,cy,3.5,gold,true);
+  }
+  if(state.angle>0){
+    line(arcPoints(cx,cy,24,-state.angle*tau/360,0,48),'#c1a9ff',2);
+  }
+  dot(px,py,10,'#38665f');dot(px,py,6,'#fff');
+  label('P',px+(x>=0?11:-11),py-9,'#fff',x>=0?'left':'right');
+  dot(waveX,waveY,5,mint);
+  if(showCos)dot(waveX,gy-gr*x,4,gold,true);
+  if(webgl)presentWebGL();
+}
+function update(){
+  const deg=Math.round(state.angle), [x,y]=point(state.angle);
+  $('slider').value=deg;
+  const angleText=$('radian').checked?(state.angle*tau/360).toFixed(2)+' rad':deg+'°';
+  $('slider').setAttribute('aria-valuetext',angleText);
+  $('angle').value=angleText;
+  const recorded = state.solved.has(2) || state.step===2 && state.trail.every(Boolean);
+  const f = [
+    [['h='+fixed(y),'高さ '+fixed(y)]],
+    [['P=('+fixed(x)+','+fixed(y)+')','P = ('+fixed(x)+', '+fixed(y)+')']],
+    recorded ? [[String.raw`y=\sin\theta=`+fixed(y),'y = sin θ = '+fixed(y)]] : [['h='+fixed(y),'高さ '+fixed(y)]],
+    [[String.raw`P=(\cos\theta,\sin\theta)`,'P = (cos θ, sin θ)'],[String.raw`\underbrace{\cos^2\theta}_{`+fixed(x*x)+String.raw`}+\underbrace{\sin^2\theta}_{`+fixed(y*y)+'}=1','cos² θ + sin² θ = 1']],
+    [[String.raw`\sin\theta=`+fixed(y),'sin θ = '+fixed(y)],[String.raw`\cos\theta=`+fixed(x),'cos θ = '+fixed(x)]]
+  ][state.step];
+  const key=JSON.stringify(f);
+  if(key!==formulaKey){
+    formulaKey=key;
+    $('formula').replaceChildren(...f.map(([tex,plain])=>{
+      const node=document.createElement('div');
+      if(window.katex)window.katex.render(tex,node,{throwOnError:false});else node.textContent=plain;
+      return node;
+    }));
+  }
+  if(state.step===2){
+    const percent=Math.floor(state.trail.reduce((a,b)=>a+b,0)*100/360);
+    $('progress').firstElementChild.style.width=percent+'%';
+    $('progress').setAttribute('aria-valuenow',percent);
+    if(percent===100&&!state.solved.has(2)){
+      state.solved.add(2);
+      $('feedback').textContent='一周分を記録した！ この波を正弦波と呼ぶ。';
+    }
+  }
+  draw();
+}
+const titles=['高さ','座標','波形','数式','実験'];
+const steps=document.querySelector('.steps');
+titles.forEach((title,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<small>0'+(i+1)+'</small>'+title;
+  b.addEventListener('click',()=>setStep(i));steps.append(b);
+});
+function setStep(i){
+  stop();state.step=i;
+  if(i===2&&!state.solved.has(2)){state.angle=0;state.trail.fill(0);}
+  const [title,copy,choices]=lessons[i];
+  $('mission-number').textContent='ミッション '+(i+1)+' / 5';
+  $('mission-title').textContent=title;$('mission-copy').textContent=copy;
+  $('answers').replaceChildren();
+  $('feedback').textContent=state.solved.has(i)?'クリア済み。角度を変えて確かめよう。':'';
+  if(choices)choices.forEach((choice,index)=>{
+    const button=document.createElement('button');button.textContent=choice;
+    button.addEventListener('click',()=>{
+      [...$('answers').children].forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      if(index===[1,0,-1,1,1][i]){
+        state.solved.add(i);
+        $('feedback').textContent=['正解！ 90°で点は円のいちばん上に来る。','正解！ 左端は原点から左に半径1つ分。','','正解！ 三平方の定理で、和は半径の二乗。','正解！ cos は sin より四分の一周先に頂点に達する。'][i];
+      }else $('feedback').textContent='図を動かして、もう一度確かめよう。';
+    });
+    $('answers').append(button);
+  });
+  [...steps.children].forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+  $('prev').disabled=i===0;$('next').hidden=i===4;
+  $('options').hidden=i!==4;$('progress').hidden=i!==2;
+  $('cos-key').hidden=i===0 || i===4 && !$('cos').checked;
+  update();
+}
+function move(angle){
+  if(state.step===2){
+    const lo=Math.floor(Math.min(state.angle,angle)),hi=Math.ceil(Math.max(state.angle,angle));
+    for(let d=lo;d<=hi;d++)state.trail[((d%360)+360)%360]=1;
+  }
+  state.angle=angle>=0&&angle<=360?angle:((angle%360)+360)%360;
+  update();
+}
+function stop(){
+  cancelAnimationFrame(frame);state.playing=false;last=0;
+  $('play').textContent='▶ 再生';$('play').setAttribute('aria-pressed','false');
+}
+function tick(time){
+  const elapsed=last?Math.min(time-last,50):0;
+  last=time;
+  const next=state.angle+elapsed*(reducedMotion.matches?.034:.071)*(state.step===4?Number($('speed').value)*Number($('direction').value):1);
+  move(state.step===2?Math.min(360,next):next);
+  if(state.step===2&&next>=360)stop();
+  else if(state.playing)frame=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if(state.playing){stop();return;}
+  if(state.step===2&&state.angle===360){state.angle=0;update();}
+  state.playing=true;$('play').textContent='Ⅱ 停止';$('play').setAttribute('aria-pressed','true');
+  frame=requestAnimationFrame(tick);
+};
+function syncSlider(event){
+  stop();
+  move(event.currentTarget.valueAsNumber);
+}
+$('slider').addEventListener('input',syncSlider);
+$('slider').addEventListener('change',syncSlider);
+$('reset').onclick=()=>{
+  state.angle=42;state.solved.clear();state.trail.fill(0);
+  $('cos').checked=$('guides').checked=true;$('radian').checked=false;
+  $('speed').value='1';$('direction').value='1';setStep(0);
+};
+$('prev').onclick=()=>setStep(state.step-1);
+$('next').onclick=()=>setStep(state.step+1);
+for(const id of ['cos','radian','guides'])$(id).onchange=()=>{
+  $('cos-key').hidden=state.step===4&&!$('cos').checked;update();
+};
+function vector(event){
+  const box=stage.getBoundingClientRect();
+  return [event.clientX-box.left-layout.cx,layout.cy-event.clientY+box.top];
+}
+stage.addEventListener('pointerdown',event=>{
+  if(pointer!==null||!layout||event.button!==0)return;
+  const [x,y]=vector(event);
+  if(Math.abs(Math.hypot(x,y)-layout.r)>26)return;
+  stop();pointer=event.pointerId;stage.setPointerCapture(pointer);
+  drag(event);
+});
+function drag(event){
+  if(pointer!==event.pointerId)return;
+  const [x,y]=vector(event);
+  if(Math.hypot(x,y)<8)return;
+  const deg=(Math.atan2(y,x)*360/tau+360)%360;
+  let delta=deg-state.angle;
+  if(delta>180)delta-=360;
+  if(delta<-180)delta+=360;
+  move(state.angle+delta);
+}
+stage.addEventListener('pointermove',drag);
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  stage.addEventListener(event,e=>{if(pointer===e.pointerId)pointer=null;});
+}
+function loadScript(src,onload){
+  const script=document.createElement('script');
+  script.src=src;
+  script.onload=onload;
+  document.head.append(script);
+}
+stage.append(raster);
+resize();
+setStep(0);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
+else window.addEventListener('resize',resize);
+
+const katexBase='https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/';
+const katexStyle=document.createElement('link');
+katexStyle.rel='stylesheet';
+katexStyle.href=katexBase+'katex.min.css';
+katexStyle.onload=()=>loadScript(katexBase+'katex.min.js',()=>{
+  formulaKey='';
+  update();
+});
+document.head.append(katexStyle);
+loadScript('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js',mountWebGL);
+</script>
+</body>
+</html>
+
+
+
+
