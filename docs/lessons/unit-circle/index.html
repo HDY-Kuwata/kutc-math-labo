@@ -17,11 +17,11 @@
 #answers button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .mission{min-width:0;overflow-wrap:anywhere}
 @media(max-width:760px){
-  .compact-preview .board{display:flex;flex-direction:column}
-  .compact-preview .board .transport{order:1}
-  .compact-preview .board .legend{order:3}
-  .compact-preview .board #angle-controls{order:2}
-  .compact-preview .board .options{order:4}
+  .board{display:flex;flex-direction:column}
+  .board .transport{order:1}
+  .board .legend{order:3}
+  .board #angle-controls{order:2}
+  .board .options{order:4}
 }
 .compact-preview main{max-width:400px;padding-inline:12px}
 .compact-preview .grid{grid-template-columns:1fr}
@@ -29,7 +29,7 @@
 .compact-preview h1{font-size:2rem}
 .compact-preview .steps button{padding:5px 1px;text-align:center;font-size:.74rem}
 .compact-preview .steps small{display:block;margin:0}
-.transport #radian-control{flex:0 0 auto;min-width:0;min-height:44px;white-space:nowrap}.transport #radian{width:auto;min-height:0}</style>
+.transport #radian-control{flex:0 0 auto;min-width:0;min-height:44px;white-space:nowrap}.transport #radian{width:auto;min-height:0}.angle-unit{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}</style>
 </head>
 <body>
 <main>
@@ -42,12 +42,12 @@
 <div class="stage" id="stage"></div>
 <div class="legend"><span>○ 点 P</span><span class="sin">━ ● 高さ</span><span class="cos" id="cos-key">┅ ■ 横の位置</span><span>┄ 対応線</span></div>
 <p id="graphics-mode" class="legend">描画モード　Canvas 2D</p>
-<div class="transport"><button id="play" type="button">▶ 再生</button><label>回転角<input id="slider" type="range" min="0" max="360" step="1"></label><label>速度 <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option></select> 倍</label><button id="reset" type="button" aria-label="最初からやり直す">↻</button></div>
+<div class="transport"><button id="play" type="button">▶ 再生</button><label>回転角<input id="slider" type="range" min="0" max="360" step="1"></label><label>速度 <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option></select> 倍</label><div class="angle-unit"><button id="reset" type="button" aria-label="最初からやり直す">↻</button><label id="radian-control"><input type="checkbox" id="radian"> ラジアン</label></div></div>
 <div id="angle-controls" class="legend" hidden><span id="angle-label">図を動かす</span><div id="check-angles" role="group" aria-labelledby="angle-label"></div></div>
 <div class="options" id="options" hidden>
 <label><input type="checkbox" id="cos" checked> cos</label>
 <label><input type="checkbox" id="guides" checked> 対応線</label>
-<label id="radian-control"><input type="checkbox" id="radian"> ラジアン</label>
+
 <label>方向 <select id="direction"><option value="1">反時計回り</option><option value="-1">時計回り</option></select></label>
 
 </div>
@@ -90,9 +90,8 @@ function resize(){
   raster.setAttribute('aria-label','単位円と波形。回転角は下のスライダーで変更できます。');
   width = Math.round(stage.clientWidth);
   if(!width)return;
-  const compact = compactPreview && width<505;
-  const stacked = width<505 && !compact;
-  height = compact ? 205 : stacked ? 385 : 365;
+  const compact = width<505;
+  height = compact ? 205 : 365;
   stage.style.height = height+'px';
   const dpr = Math.min(devicePixelRatio||1,2);
   raster.width = Math.round(width*dpr);
@@ -101,10 +100,8 @@ function resize(){
   const split = Math.round(width*.44);
   const miniRadius=Math.min(58,Math.floor(width*.14));
   layout = compact
-    ? {cx:Math.round(width*.215),cy:102,r:miniRadius,gx:Math.round(width*.46),gy:102,gw:width-Math.round(width*.46)-25,gr:miniRadius,stacked:false,compact}
-    : stacked
-    ? { cx:width/2, cy:99, r:66, gx:39, gy:281, gw:width-66, gr:65, stacked }
-    : { cx:split/2, cy:182, r:Math.min(split*.32,113), gx:split+25, gy:182, gw:width-split-50, gr:Math.min(split*.32,113), stacked };
+    ? {cx:Math.round(width*.215),cy:102,r:miniRadius,gx:Math.round(width*.46),gy:102,gw:width-Math.round(width*.46)-25,gr:miniRadius,compact}
+    : { cx:split/2, cy:182, r:Math.min(split*.32,113), gx:split+25, gy:182, gw:width-split-50, gr:Math.min(split*.32,113), compact };
   draw();
 }
 function mountWebGL(){
@@ -231,7 +228,7 @@ function curve(first,end,component,color,dash){
 }
 function draw(){
   if(!layout)return;
-  const {cx,cy,r,gx,gy,gw,gr,stacked,compact}=layout;
+  const {cx,cy,r,gx,gy,gw,gr,compact}=layout;
   const mint='#61f5d0', gold='#ffc379', grid='#233743', axis='#617786';
   const [x,y]=point(state.angle);
   const px=cx+r*x, py=cy-r*y, waveX=gx+gw*state.angle/360, waveY=gy-gr*y;
@@ -245,11 +242,11 @@ function draw(){
   }
   for(let i=14;i<width;i+=18)for(let j=12;j<height;j+=18)dot(i,j,.55,'#2a404e',true);
   label(compact?'単位円':'単位円  /  半径 1',12,25,mint);
-  label(compact?'角度と高さ':state.step<3?'記録  /  点 P の高さ':'記録  /  sin と cos',stacked?16:gx,stacked?206:25,mint);
+  label(compact?'角度と高さ':state.step<3?'記録  /  点 P の高さ':'記録  /  sin と cos',gx,25,mint);
   const ext=r+(compact?9:19);
   line([[cx-ext,cy],[cx+ext,cy]],axis);
   line([[cx,cy+ext],[cx,cy-ext]],axis);
-  label('x',cx+ext+3,cy+4);label('y',cx+6,cy-ext+3);
+  label('x',cx+ext+(compact?-1:3),cy+4);label('y',cx+6,cy-ext+3);
   label('O',cx-7,cy+15,'#acc1cf','right');
   dot(cx,cy,r,'#12232d');
   line(arcPoints(cx,cy,r,0,tau),'#73919f',1.6);
@@ -276,10 +273,7 @@ function draw(){
   else{curve(Math.max(0,state.angle-22),state.angle,1,mint);}
   if(showCos)curve(0,360,0,gold,[6,5]);
   if($('guides').checked){
-    const connector = stacked
-      ? [[px,py],[width-11,py],[width-11,waveY],[waveX,waveY]]
-      : [[px,py],[waveX,waveY]];
-    line(connector,'#4e9d92',1.2,[3,5]);
+    line([[px,py],[waveX,waveY]],'#4e9d92',1.2,[3,5]);
   }
   line([[cx,cy],[px,py]],'#eff8fb',2.2);
   line([[px,cy],[px,py]],mint,3);
@@ -465,7 +459,6 @@ function loadScript(src,onload){
   script.onload=onload;
   document.head.append(script);
 }
-if(compactPreview)$('reset').after($('radian-control'));
 stage.append(raster);
 resize();
 setStep(0);
