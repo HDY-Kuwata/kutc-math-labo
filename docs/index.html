@@ -22,7 +22,18 @@ h2{font-size:clamp(1.9rem,4.4vw,3.1rem);letter-spacing:-.055em;line-height:1;mar
 .lesson:hover .cta span,.lesson:focus-visible .cta span{transform:translateX(3px)}
 @media(max-width:650px){.lesson{grid-template-columns:1fr}canvas{width:min(100%,300px)}}
 @media(prefers-reduced-motion:reduce){.lesson,.cta span{transition:none}}
+@media(max-width:650px){
+  html[data-layout="mobile-preview"] main{padding-top:20px}
+  html[data-layout="mobile-preview"] .intro{margin-bottom:18px}
+  html[data-layout="mobile-preview"] .copy{grid-row:1}
+  html[data-layout="mobile-preview"] figure{grid-row:2}
+}
 </style>
+<script>
+if(new URLSearchParams(location.search).get('layout')==='mobile-preview'){
+  document.documentElement.dataset.layout='mobile-preview';
+}
+</script>
 </head>
 <body><main>
 <h1>KUTC Math Labo</h1><p class="intro">図を動かして学ぶ数学教材</p>
