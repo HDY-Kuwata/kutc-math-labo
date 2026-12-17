@@ -10,6 +10,12 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 3%,#152b35,transparent 44%),var(--bg);color:var(--text)}main{max-width:1200px;margin:auto;padding:0 24px 28px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);min-height:62px}.brand{font-weight:900;letter-spacing:.16em}.brand b{color:var(--mint);margin-right:8px;font-size:1.4rem}.meta,.eyebrow{font:700 .73rem ui-monospace,monospace;letter-spacing:.13em;color:var(--mint)}.hero{padding:30px 0 22px}h1{font-size:clamp(2rem,5vw,4.25rem);letter-spacing:-.065em;margin:.14em 0 .18em;line-height:1.15}h1 span{color:var(--mint)}p{line-height:1.65;margin:.35em 0;color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}button{cursor:pointer;color:var(--text);background:#172632;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:7px 11px;font:inherit;font-weight:700}button:hover{border-color:var(--mint)}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button[aria-current="step"],button[aria-pressed="true"]{background:#163c39;border-color:#56cdb2;color:#a2ffe9}button:disabled{opacity:.4;cursor:default}.steps button{font-size:.86rem;text-align:left}.steps small{display:inline-block;color:var(--mint);margin-right:.5em;font-family:monospace}.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(255px,1fr);gap:12px}.board,.mission{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0;overflow:hidden}.bar,.legend,.transport,.options{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}#angle{font:700 1.25rem ui-monospace,monospace;color:var(--gold)}.stage{position:relative;background:#0d171f}.stage canvas{display:block;width:100%;height:100%;touch-action:none}.legend{padding:9px 16px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line)}.sin{color:var(--mint)}.cos{color:var(--gold)}.transport,.options{padding:10px 16px;border-top:1px solid var(--line)}.transport label{display:flex;gap:8px;align-items:center;flex:1;min-width:140px;font-size:.85rem}.transport input{width:100%;min-height:36px;accent-color:var(--mint)}.transport select{font:inherit;color:inherit;background:#172632;border:1px solid var(--line);border-radius:6px;padding:5px}.transport label:has(#speed){flex:0 0 auto;min-width:0;white-space:nowrap}.options label{font-size:.82rem;display:inline-flex;align-items:center;gap:4px;min-height:44px}.options select{background:#172632;color:var(--text);padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit}.mission{padding:16px;display:flex;flex-direction:column;gap:12px}.mission h2{margin:0;font-size:1.35rem;line-height:1.45}.mission p{font-size:.91rem}.formula{background:#0b151d;border:1px solid var(--line);border-radius:9px;padding:12px 9px;overflow:auto;min-height:46px;font-size:.95rem}.formula div+div{margin-top:8px}.answers,.nav{display:flex;gap:6px;flex-wrap:wrap}.nav{margin-top:auto}.nav button{flex:1}.primary{background:var(--mint);color:#0a251f;border-color:var(--mint)}#feedback{min-height:2.7em;color:#d2fff1;font-size:.84rem}.progress{height:5px;background:#2c3e4a;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--mint)}[hidden]{display:none!important}
 @media(max-width:760px){main{padding:0 12px 18px}.grid{grid-template-columns:1fr}.hero{padding:20px 0 16px}.steps button{text-align:center;padding:5px 1px;font-size:.74rem}.steps small{display:block;margin:0}.mission{gap:8px}.meta{letter-spacing:.04em}.bar,.transport,.legend,.options{padding-left:10px;padding-right:10px}}
 .plot-labels{position:absolute;inset:0;pointer-events:none}.plot-labels span{position:absolute;white-space:nowrap;font-size:12px;line-height:12px}
+#check-angles{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#check-angles:empty{display:none}
+#check-angles button{min-width:44px;padding-inline:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#answers{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+#answers button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.mission{min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -24,6 +30,7 @@
 <div class="legend"><span>○ 点 P</span><span class="sin">━ ● 高さ</span><span class="cos" id="cos-key">┅ ■ 横の位置</span><span>┄ 対応線</span></div>
 <p id="graphics-mode" class="legend">描画モード　Canvas 2D</p>
 <div class="transport"><button id="play" type="button">▶ 再生</button><label>回転角<input id="slider" type="range" min="0" max="360" step="1"></label><label>速度 <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option></select> 倍</label><button id="reset" type="button" aria-label="最初からやり直す">↻</button></div>
+<div id="angle-controls" class="legend" hidden><span id="angle-label">図を動かす</span><div id="check-angles" role="group" aria-labelledby="angle-label"></div></div>
 <div class="options" id="options" hidden>
 <label><input type="checkbox" id="cos" checked> cos</label>
 <label><input type="checkbox" id="guides" checked> 対応線</label>
@@ -34,7 +41,7 @@
 </section>
 <aside class="mission" aria-labelledby="mission-title">
 <div class="eyebrow" id="mission-number"></div><h2 id="mission-title"></h2><p id="mission-copy"></p>
-<div class="formula" id="formula"></div><div id="answers" class="answers"></div>
+<div class="formula" id="formula"></div><div id="answer-label" class="eyebrow">答えを選ぶ</div><div id="answers" class="answers" role="group" aria-labelledby="answer-label"></div>
 <div id="progress" class="progress" role="progressbar" aria-label="記録した角度の割合" aria-valuemin="0" aria-valuemax="100" hidden><span></span></div>
 <div id="feedback" role="status"></div>
 <div class="nav"><button id="prev" type="button">← 前へ</button><button class="primary" id="next" type="button">次へ →</button></div>
@@ -44,12 +51,13 @@
 <script>
 'use strict';
 const lessons = [
-  ['点の高さを追え','白い点を回してみよう。円の中心より上なら高さは正、下なら負。高さがいちばん大きくなるのは何度？',['0°','90°','180°']],
-  ['点を2つの値で表せ','青の実線は高さ、橙の破線は横の位置。点を180°に動かしたとき、横の位置はいくつ？',['−1','0','1']],
-  ['一周分の波を描け','0°から点を一周させよう。通った角度の高さがグラフに残る。再生ボタンでも記録できる。'],
-  ['半径1から式を見破れ','青と橙の辺は、半径を斜辺とする直角三角形をつくる。辺の長さは座標の絶対値。二つの座標をそれぞれ二乗して足すと、いくつになる？',['0','1','2']],
-  ['2つの波を重ねてみよう','青の頂点と橙の頂点を比べよう。左端から最初に現れる2つの頂点は何度離れている？',['45°','90°','180°']]
+  ['高さがいちばん大きいのは？','点 P を 0°・90°・180°へ動かそう。円の中心を高さ 0 としたとき、点 P がいちばん高いのは？',['0°','90°','180°'],1,'90°では点 P が円のいちばん上に来ます。中心から半径1つ分上なので、グラフの点も高さ +1 です。',[0,90,180]],
+  ['高さが同じなら、横の位置も同じ？','点 P を45°と135°に動かそう。中心を基準にすると、高さと横の位置はどう変わる？',['高さは同じ。横は右から左','高さも横も同じ','横は同じ。高さは正から負'],0,'2点は縦軸をはさんで鏡写しです。高さはどちらも約 +0.707。横の位置は約 +0.707 から −0.707 に変わります。',[45,135]],
+  ['一周すると、どんな波になる？','0°から一周すると、高さはどんな順番で変わる？ 予想を選び、点を回して確かめよう。再生でも記録できる。',['0 → +1 → 0 → −1 → 0','0 → −1 → 0 → +1 → 0','0 → +1 → 0 → +1 → 0'],0,'右端から上・左・下を通って右端に戻ります。この波を正弦波と呼び、点の高さを sin θ と表します。',[]],
+  ['点を動かしても変わらない値は？','点 P を45°から60°へ動かそう。横の位置と高さの二乗を見比べると、二つの値とその和はどう変わる？',['横²は減り、高さ²は増える。和は同じ','両方増え、和も増える','どちらも変わらず、和も同じ'],0,'45°では 0.50 + 0.50、60°では 0.25 + 0.75。斜辺は半径1なので、三平方の定理から和は1です。他の象限でも、二乗すれば座標の符号に左右されません。',[45,60]],
+  ['高さ +1 に先に届くのはどっち？','0°の時点も含めて、青の実線（sin）と橙の破線（cos）が初めて +1 になる角度は？',['青は0°、橙は90°','青は90°、橙は0°','青も橙も90°'],1,'0°では円の右端で横の位置が +1。90°では上端で高さが +1。橙は青より四分の一周早く +1 に届きます。',[0,90]]
 ];
+let prediction = null;
 const $ = id => document.getElementById(id);
 const state = { step:0, angle:42, playing:false, trail:new Uint8Array(360), solved:new Set() };
 const tau = 2*Math.PI;
@@ -267,6 +275,7 @@ function draw(){
   label('P',px+(x>=0?11:-11),py-9,'#fff',x>=0?'left':'right');
   dot(waveX,waveY,5,mint);
   if(showCos)dot(waveX,gy-gr*x,4,gold,true);
+  if(state.step===4 && state.solved.has(4)){dot(gx,gy-gr,5,gold,true);dot(gx+gw/4,gy-gr,5,mint);}
   if(webgl)presentWebGL();
 }
 function update(){
@@ -275,12 +284,14 @@ function update(){
   const angleText=$('radian').checked?(state.angle*tau/360).toFixed(2)+' rad':deg+'°';
   $('slider').setAttribute('aria-valuetext',angleText);
   $('angle').value=angleText;
-  const recorded = state.solved.has(2) || state.step===2 && state.trail.every(Boolean);
+  const recorded = state.solved.has(2);
   const f = [
     [['h='+fixed(y),'高さ '+fixed(y)]],
     [['P=('+fixed(x)+','+fixed(y)+')','P = ('+fixed(x)+', '+fixed(y)+')']],
     recorded ? [[String.raw`y=\sin\theta=`+fixed(y),'y = sin θ = '+fixed(y)]] : [['h='+fixed(y),'高さ '+fixed(y)]],
-    [[String.raw`P=(\cos\theta,\sin\theta)`,'P = (cos θ, sin θ)'],[String.raw`\underbrace{\cos^2\theta}_{`+fixed(x*x)+String.raw`}+\underbrace{\sin^2\theta}_{`+fixed(y*y)+'}=1','cos² θ + sin² θ = 1']],
+    state.solved.has(3)
+      ? [[String.raw`\cos^2\theta+\sin^2\theta=1`,'cos² θ + sin² θ = 1']]
+      : [['x^2='+fixed(x*x),'横² = '+fixed(x*x)],['y^2='+fixed(y*y),'高さ² = '+fixed(y*y)]],
     [[String.raw`\sin\theta=`+fixed(y),'sin θ = '+fixed(y)],[String.raw`\cos\theta=`+fixed(x),'cos θ = '+fixed(x)]]
   ][state.step];
   const key=JSON.stringify(f);
@@ -288,7 +299,11 @@ function update(){
     formulaKey=key;
     $('formula').replaceChildren(...f.map(([tex,plain])=>{
       const node=document.createElement('div');
-      if(window.katex)window.katex.render(tex,node,{throwOnError:false});else node.textContent=plain;
+      node.textContent=plain;
+      if(window.katex){
+        try{window.katex.render(tex,node,{throwOnError:false});}
+        catch{node.textContent=plain;}
+      }
       return node;
     }));
   }
@@ -296,10 +311,7 @@ function update(){
     const percent=Math.floor(state.trail.reduce((a,b)=>a+b,0)*100/360);
     $('progress').firstElementChild.style.width=percent+'%';
     $('progress').setAttribute('aria-valuenow',percent);
-    if(percent===100&&!state.solved.has(2)){
-      state.solved.add(2);
-      $('feedback').textContent='一周分を記録した！ この波を正弦波と呼ぶ。';
-    }
+    if(percent===100 && prediction!==null)grade(2,prediction);
   }
   draw();
 }
@@ -313,27 +325,53 @@ titles.forEach((title,i)=>{
 function setStep(i){
   stop();state.step=i;
   if(i===2&&!state.solved.has(2)){state.angle=0;state.trail.fill(0);}
-  const [title,copy,choices]=lessons[i];
+  if(i===3)state.angle=45;
+  if(i===4)state.angle=0;
+  prediction=null;
+  const [title,copy,choices,, ,angles]=lessons[i];
   $('mission-number').textContent='ミッション '+(i+1)+' / 5';
-  $('mission-title').textContent=title;$('mission-copy').textContent=copy;
+  $('mission-title').textContent=title;
+  $('mission-copy').textContent=copy;
   $('answers').replaceChildren();
-  $('feedback').textContent=state.solved.has(i)?'クリア済み。角度を変えて確かめよう。':'';
-  if(choices)choices.forEach((choice,index)=>{
-    const button=document.createElement('button');button.textContent=choice;
-    button.addEventListener('click',()=>{
-      [...$('answers').children].forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-      if(index===[1,0,-1,1,1][i]){
-        state.solved.add(i);
-        $('feedback').textContent=['正解！ 90°で点は円のいちばん上に来る。','正解！ 左端は原点から左に半径1つ分。','','正解！ 三平方の定理で、和は半径の二乗。','正解！ cos は sin より四分の一周先に頂点に達する。'][i];
-      }else $('feedback').textContent='図を動かして、もう一度確かめよう。';
-    });
-    $('answers').append(button);
+  $('check-angles').replaceChildren();
+  $('feedback').textContent=state.solved.has(i)?lessons[i][4]:'';
+  $('angle-controls').hidden=angles.length===0;
+  angles.forEach(angle=>{
+    const button=document.createElement('button');
+    button.textContent=angle+'°';
+    button.setAttribute('aria-label','角度を '+angle+'° にする');
+    button.onclick=()=>{stop();move(angle);};
+    $('check-angles').append(button);
   });
-  [...steps.children].forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+  choices.forEach((choice,index)=>{
+    const button=document.createElement('button');
+    button.textContent=choice;
+    button.onclick=()=>{
+      [...$('answers').children].forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      prediction=index;
+      grade(i,index);
+      update();
+    };
+    $('answers').append(button);
+  });  [...steps.children].forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
   $('prev').disabled=i===0;$('next').hidden=i===4;
   $('options').hidden=i!==4;$('progress').hidden=i!==2;
   $('cos-key').hidden=i===0 || i===4 && !$('cos').checked;
   update();
+}
+function grade(i,index){
+  if(i===2 && !state.trail.every(Boolean)){
+    $('feedback').textContent='予想を選びました。一周分を描いて確かめよう。';
+    return;
+  }
+  const answer=lessons[i][3];
+  if(index===answer){
+    state.solved.add(i);
+    if(i===0){stop();state.angle=90;}
+    $('feedback').textContent='正解！ '+lessons[i][4];
+  }else{
+    $('feedback').textContent='図を見比べて、もう一度選んでみよう。';
+  }
 }
 function move(angle){
   if(state.step===2){
