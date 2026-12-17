@@ -34,10 +34,10 @@
 #proof-details{padding:8px 12px 10px;border-top:1px solid var(--line);font-size:.85rem;order:2}
 #proof-details summary{cursor:pointer;color:#e7daff;padding:4px 0}
 #proof-details .formula{margin-top:8px}
-.proof-preview .board{display:flex;flex-direction:column}
-.proof-preview .transport{order:1}
-.proof-preview .board .legend{order:3}
-.proof-preview .board #angle-controls{order:2}
+.board:has(#proof-panel:not([hidden])){display:flex;flex-direction:column}
+.board:has(#proof-panel:not([hidden])) .transport{order:1}
+.board:has(#proof-panel:not([hidden])) .legend{order:3}
+.board:has(#proof-panel:not([hidden])) #angle-controls{order:2}
 </style>
 </head>
 <body>
@@ -101,12 +101,10 @@ const ctx = raster.getContext('2d');
 let width, height, layout;
 let webgl;
 const previewMode=new URLSearchParams(location.search).get('layout');
-const proofPreview=previewMode==='pythagoras-preview';
-const compactPreview=proofPreview || previewMode==='side-by-side-preview';
+const compactPreview=previewMode==='pythagoras-preview' || previewMode==='side-by-side-preview';
 
-const isProofQuestion=()=>proofPreview && state.step===3 && state.solved.has(3);
+const isProofQuestion=()=>state.step===3 && state.solved.has(3);
 document.documentElement.classList.toggle('compact-preview',compactPreview);
-document.documentElement.classList.toggle('proof-preview',proofPreview);
 let formulaKey = '', last = 0, frame = 0, pointer = null;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function resize(){
@@ -343,9 +341,7 @@ function update(){
     [['h='+fixed(y),'高さ '+fixed(y)]],
     [['P=('+fixed(x)+','+fixed(y)+')','P = ('+fixed(x)+', '+fixed(y)+')']],
     recorded ? [[String.raw`y=\sin\theta=`+fixed(y),'y = sin θ = '+fixed(y)]] : [['h='+fixed(y),'高さ '+fixed(y)]],
-    state.solved.has(3) && !proofPreview
-      ? [[String.raw`\cos^2\theta+\sin^2\theta=1`,'cos² θ + sin² θ = 1']]
-      : [['x^2='+fixed(x*x),'横² = '+fixed(x*x)],['y^2='+fixed(y*y),'高さ² = '+fixed(y*y)]],
+    [['x^2='+fixed(x*x),'横² = '+fixed(x*x)],['y^2='+fixed(y*y),'高さ² = '+fixed(y*y)]],
     [[String.raw`\sin\theta=`+fixed(y),'sin θ = '+fixed(y)],[String.raw`\cos\theta=`+fixed(x),'cos θ = '+fixed(x)]]
   ][state.step];
   const showProof=isProofQuestion();
