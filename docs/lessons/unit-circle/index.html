@@ -29,7 +29,7 @@
 .compact-preview h1{font-size:2rem}
 .compact-preview .steps button{padding:5px 1px;text-align:center;font-size:.74rem}
 .compact-preview .steps small{display:block;margin:0}
-</style>
+.transport #radian-control{flex:0 0 auto;min-width:0;min-height:44px;white-space:nowrap}.transport #radian{width:auto;min-height:0}</style>
 </head>
 <body>
 <main>
@@ -47,7 +47,7 @@
 <div class="options" id="options" hidden>
 <label><input type="checkbox" id="cos" checked> cos</label>
 <label><input type="checkbox" id="guides" checked> 対応線</label>
-<label><input type="checkbox" id="radian"> ラジアン</label>
+<label id="radian-control"><input type="checkbox" id="radian"> ラジアン</label>
 <label>方向 <select id="direction"><option value="1">反時計回り</option><option value="-1">時計回り</option></select></label>
 
 </div>
@@ -432,7 +432,7 @@ $('reset').onclick=()=>{
 $('prev').onclick=()=>setStep(state.step-1);
 $('next').onclick=()=>setStep(state.step+1);
 for(const id of ['cos','radian','guides'])$(id).onchange=()=>{
-  $('cos-key').hidden=state.step===4&&!$('cos').checked;update();
+  $('cos-key').hidden=state.step===0 || state.step===4&&!$('cos').checked;update();
 };
 function vector(event){
   const box=stage.getBoundingClientRect();
@@ -465,6 +465,7 @@ function loadScript(src,onload){
   script.onload=onload;
   document.head.append(script);
 }
+if(compactPreview)$('reset').after($('radian-control'));
 stage.append(raster);
 resize();
 setStep(0);
