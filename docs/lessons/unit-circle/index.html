@@ -16,6 +16,19 @@
 #answers{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
 #answers button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .mission{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .compact-preview .board{display:flex;flex-direction:column}
+  .compact-preview .board .transport{order:1}
+  .compact-preview .board .legend{order:3}
+  .compact-preview .board #angle-controls{order:2}
+  .compact-preview .board .options{order:4}
+}
+.compact-preview main{max-width:400px;padding-inline:12px}
+.compact-preview .grid{grid-template-columns:1fr}
+.compact-preview .hero{padding-block:16px}
+.compact-preview h1{font-size:2rem}
+.compact-preview .steps button{padding:5px 1px;text-align:center;font-size:.74rem}
+.compact-preview .steps small{display:block;margin:0}
 </style>
 </head>
 <body>
@@ -68,6 +81,8 @@ const raster = document.createElement('canvas');
 const ctx = raster.getContext('2d');
 let width, height, layout;
 let webgl;
+const compactPreview = new URLSearchParams(location.search).get('layout')==='side-by-side-preview';
+document.documentElement.classList.toggle('compact-preview',compactPreview);
 let formulaKey = '', last = 0, frame = 0, pointer = null;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function resize(){
@@ -75,15 +90,19 @@ function resize(){
   raster.setAttribute('aria-label','単位円と波形。回転角は下のスライダーで変更できます。');
   width = Math.round(stage.clientWidth);
   if(!width)return;
-  const stacked = width<505;
-  height = stacked ? 385 : 365;
+  const compact = compactPreview && width<505;
+  const stacked = width<505 && !compact;
+  height = compact ? 205 : stacked ? 385 : 365;
   stage.style.height = height+'px';
   const dpr = Math.min(devicePixelRatio||1,2);
   raster.width = Math.round(width*dpr);
   raster.height = Math.round(height*dpr);
   ctx.setTransform(raster.width/width,0,0,raster.height/height,0,0);
   const split = Math.round(width*.44);
-  layout = stacked
+  const miniRadius=Math.min(58,Math.floor(width*.14));
+  layout = compact
+    ? {cx:Math.round(width*.215),cy:102,r:miniRadius,gx:Math.round(width*.46),gy:102,gw:width-Math.round(width*.46)-25,gr:miniRadius,stacked:false,compact}
+    : stacked
     ? { cx:width/2, cy:99, r:66, gx:39, gy:281, gw:width-66, gr:65, stacked }
     : { cx:split/2, cy:182, r:Math.min(split*.32,113), gx:split+25, gy:182, gw:width-split-50, gr:Math.min(split*.32,113), stacked };
   draw();
@@ -212,7 +231,7 @@ function curve(first,end,component,color,dash){
 }
 function draw(){
   if(!layout)return;
-  const {cx,cy,r,gx,gy,gw,gr,stacked}=layout;
+  const {cx,cy,r,gx,gy,gw,gr,stacked,compact}=layout;
   const mint='#61f5d0', gold='#ffc379', grid='#233743', axis='#617786';
   const [x,y]=point(state.angle);
   const px=cx+r*x, py=cy-r*y, waveX=gx+gw*state.angle/360, waveY=gy-gr*y;
@@ -225,9 +244,9 @@ function draw(){
     ctx.fillStyle='#0d171f';ctx.fillRect(0,0,width,height);
   }
   for(let i=14;i<width;i+=18)for(let j=12;j<height;j+=18)dot(i,j,.55,'#2a404e',true);
-  label('単位円  /  半径 1',16,25,mint);
-  label(state.step<3?'記録  /  点 P の高さ':'記録  /  sin と cos',stacked?16:gx,stacked?206:25,mint);
-  const ext=r+19;
+  label(compact?'単位円':'単位円  /  半径 1',12,25,mint);
+  label(compact?'角度と高さ':state.step<3?'記録  /  点 P の高さ':'記録  /  sin と cos',stacked?16:gx,stacked?206:25,mint);
+  const ext=r+(compact?9:19);
   line([[cx-ext,cy],[cx+ext,cy]],axis);
   line([[cx,cy+ext],[cx,cy-ext]],axis);
   label('x',cx+ext+3,cy+4);label('y',cx+6,cy-ext+3);
@@ -244,7 +263,7 @@ function draw(){
   ticks.forEach((tick,i)=>{
     const xx=gx+i*gw/4;
     line([[xx,gy-gr-6],[xx,gy+gr+7]],i===0?axis:grid);
-    label(tick,xx,gy+gr+22,'#acc1cf','center');
+    if(!compact || i%2===0)label(tick,xx,gy+gr+22,'#acc1cf','center');
   });
   label('回転角 θ',gx+gw,gy+gr+39,'#acc1cf','right');
   if(state.step===2){
