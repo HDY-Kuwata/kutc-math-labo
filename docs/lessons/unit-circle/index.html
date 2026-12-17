@@ -29,7 +29,8 @@
 .compact-preview h1{font-size:2rem}
 .compact-preview .steps button{padding:5px 1px;text-align:center;font-size:.74rem}
 .compact-preview .steps small{display:block;margin:0}
-.transport #radian-control{flex:0 0 auto;min-width:0;min-height:44px;white-space:nowrap}.transport #radian{width:auto;min-height:0}.angle-unit{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}</style>
+.transport #radian-control{flex:0 0 auto;min-width:0;min-height:44px;white-space:nowrap}.transport #radian{width:auto;min-height:0}.angle-unit{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}#proof-panel{border-inline-start:3px solid #c1a9ff;padding-inline-start:11px}#proof-panel h3{margin:0 0 6px;font-size:1rem;color:#e7daff}#proof-panel button{margin-top:6px}#proof-explanation{margin-top:9px}
+</style>
 </head>
 <body>
 <main>
@@ -57,6 +58,12 @@
 <div class="formula" id="formula"></div><div id="answer-label" class="eyebrow">答えを選ぶ</div><div id="answers" class="answers" role="group" aria-labelledby="answer-label"></div>
 <div id="progress" class="progress" role="progressbar" aria-label="記録した角度の割合" aria-valuemin="0" aria-valuemax="100" hidden><span></span></div>
 <div id="feedback" role="status"></div>
+<section id="proof-panel" hidden aria-labelledby="proof-title">
+<h3 id="proof-title">別の角度でも、なぜ同じ？</h3>
+<p>点 P を別の象限まで回そう。紫で強調された斜辺 OP の長さはどうなる？</p>
+<button type="button" id="proof-reveal" aria-expanded="false" aria-controls="proof-explanation">三平方の定理で確かめる</button>
+<p id="proof-explanation" hidden>OP は単位円の半径なので、どの角度でも長さは 1。直角をはさむ辺の長さは横の座標と高さの絶対値です。三平方の定理から、この二辺の二乗の和は斜辺の二乗 1² になります。</p>
+</section>
 <div class="nav"><button id="prev" type="button">← 前へ</button><button class="primary" id="next" type="button">次へ →</button></div>
 </aside>
 </div>
@@ -81,7 +88,11 @@ const raster = document.createElement('canvas');
 const ctx = raster.getContext('2d');
 let width, height, layout;
 let webgl;
-const compactPreview = new URLSearchParams(location.search).get('layout')==='side-by-side-preview';
+const previewMode=new URLSearchParams(location.search).get('layout');
+const proofPreview=previewMode==='pythagoras-preview';
+const compactPreview=proofPreview || previewMode==='side-by-side-preview';
+let proofRevealed=false;
+const isProofQuestion=()=>proofPreview && state.step===3 && state.solved.has(3);
 document.documentElement.classList.toggle('compact-preview',compactPreview);
 let formulaKey = '', last = 0, frame = 0, pointer = null;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -275,7 +286,16 @@ function draw(){
   if($('guides').checked){
     line([[px,py],[waveX,waveY]],'#4e9d92',1.2,[3,5]);
   }
-  line([[cx,cy],[px,py]],'#eff8fb',2.2);
+  const highlight=isProofQuestion();
+  line([[cx,cy],[px,py]],highlight?'#c1a9ff':'#eff8fb',highlight?4:2.2);
+  if(highlight){
+    label('1',(cx+px)/2,(cy+py)/2+(y>=0?-9:16),'#e7daff','center');
+    const size=Math.min(9,Math.abs(px-cx),Math.abs(py-cy));
+    if(size>2){
+      const dx=Math.sign(cx-px)*size,dy=Math.sign(py-cy)*size;
+      line([[px+dx,cy],[px+dx,cy+dy],[px,cy+dy]],'#a6bac8');
+    }
+  }
   line([[px,cy],[px,py]],mint,3);
   if(state.step>=1){
     line([[cx,cy],[px,cy]],gold,3,[6,4]);
@@ -302,11 +322,16 @@ function update(){
     [['h='+fixed(y),'高さ '+fixed(y)]],
     [['P=('+fixed(x)+','+fixed(y)+')','P = ('+fixed(x)+', '+fixed(y)+')']],
     recorded ? [[String.raw`y=\sin\theta=`+fixed(y),'y = sin θ = '+fixed(y)]] : [['h='+fixed(y),'高さ '+fixed(y)]],
-    state.solved.has(3)
+    state.solved.has(3) && (!proofPreview || proofRevealed)
       ? [[String.raw`\cos^2\theta+\sin^2\theta=1`,'cos² θ + sin² θ = 1']]
       : [['x^2='+fixed(x*x),'横² = '+fixed(x*x)],['y^2='+fixed(y*y),'高さ² = '+fixed(y*y)]],
     [[String.raw`\sin\theta=`+fixed(y),'sin θ = '+fixed(y)],[String.raw`\cos\theta=`+fixed(x),'cos θ = '+fixed(x)]]
   ][state.step];
+  const showProof=isProofQuestion();
+  if(showProof && proofRevealed)f.unshift(['x^2+y^2=1^2','横² + 高さ² = 半径² = 1²']);
+  $('proof-panel').hidden=!showProof;
+  $('proof-explanation').hidden=!proofRevealed;
+  $('proof-reveal').setAttribute('aria-expanded',String(proofRevealed));
   const key=JSON.stringify(f);
   if(key!==formulaKey){
     formulaKey=key;
@@ -347,7 +372,7 @@ function setStep(i){
   $('mission-copy').textContent=copy;
   $('answers').replaceChildren();
   $('check-angles').replaceChildren();
-  $('feedback').textContent=state.solved.has(i)?lessons[i][4]:'';
+  $('feedback').textContent=isProofQuestion()?'正解！ 和は同じでした。':state.solved.has(i)?lessons[i][4]:'';
   $('angle-controls').hidden=angles.length===0;
   angles.forEach(angle=>{
     const button=document.createElement('button');
@@ -381,7 +406,7 @@ function grade(i,index){
   if(index===answer){
     state.solved.add(i);
     if(i===0){stop();state.angle=90;}
-    $('feedback').textContent='正解！ '+lessons[i][4];
+    $('feedback').textContent=isProofQuestion()?'正解！ 和は同じでした。':'正解！ '+lessons[i][4];
   }else{
     $('feedback').textContent='図を見比べて、もう一度選んでみよう。';
   }
@@ -418,7 +443,9 @@ function syncSlider(event){
 }
 $('slider').addEventListener('input',syncSlider);
 $('slider').addEventListener('change',syncSlider);
+$('proof-reveal').onclick=()=>{proofRevealed=true;update();};
 $('reset').onclick=()=>{
+  proofRevealed=false;
   state.angle=42;state.solved.clear();state.trail.fill(0);
   $('cos').checked=$('guides').checked=true;$('radian').checked=false;
   $('speed').value='1';$('direction').value='1';setStep(0);
