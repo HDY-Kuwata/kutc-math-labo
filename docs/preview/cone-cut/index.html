@@ -35,10 +35,11 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <g data-object><path d="M180 38L78 247Q180 283 282 247Z" fill="url(#cone-cut-color)" stroke="#aedcc5"/><ellipse cx="180" cy="247" rx="102" ry="23" fill="none" stroke="#325b52"/></g>
 <path data-cut fill="none" stroke="#ffe5aa" stroke-width="4" stroke-linecap="round"/>
 </svg>
-<svg class="slash" viewBox="0 0 360 305" preserveAspectRatio="none" aria-hidden="true"><path data-swipe fill="none" stroke="#fff3c6" stroke-width="3" stroke-linecap="round"/></svg>
+<svg class="slash" viewBox="0 0 360 305" preserveAspectRatio="none" aria-hidden="true"><path data-swipe fill="none" stroke="#fff3c6" stroke-width="3" stroke-linecap="round"/>
+<g data-blade transform="translate(36 267)"><circle r="18" fill="#162b32" stroke="#bce9db" stroke-width="1.5"/><path d="M-7 7L6-6M-7-7L6 6M-3 3L-7 7M-3-3L-7-7" fill="none" stroke="#fff0bf" stroke-width="2" stroke-linecap="round"/><circle cx="-8" cy="8" r="3.4" fill="none" stroke="#fff0bf" stroke-width="1.6"/><circle cx="-8" cy="-8" r="3.4" fill="none" stroke="#fff0bf" stroke-width="1.6"/></g></svg>
 </div>
 <div class="body">
-<p data-note>動く円すいを指でなぞって切ろう。指の向きで切り方が変わります。</p>
+<p data-note>ハサミを動かすか、円すいを指でさっと横切ろう。</p>
 <div class="actions" data-practice>
 <button type="button" data-slope="0">水平に切る</button><button type="button" data-slope=".58">斜めに切る</button><button type="button" data-hold aria-pressed="false">動きを止める</button><button type="button" data-quiz disabled>クイズへ</button>
 </div>
@@ -52,8 +53,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 const root=document.getElementById('cone-cut-freeflight'),q=s=>root.querySelector(s);
 const stage=q('.stage'),note=q('[data-note]'),next=q('[data-next]'),hold=q('[data-hold]'),quiz=q('[data-quiz]');
 const practice=q('[data-practice]'),choices=q('[data-choices]'),svg=stage.querySelector('svg');
-const object=q('[data-object]'),fallbackCut=q('[data-cut]'),swipe=q('[data-swipe]');
-const H=3.45,h=.72,TAU=Math.PI*2, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const object=q('[data-object]'),fallbackCut=q('[data-cut]'),swipe=q('[data-swipe]'),bladeIcon=q('[data-blade]');
+const H=3.45,h=.72,SIZE=.68,TAU=Math.PI*2, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lessons=[{k:0,name:'円',hint:'板を水平に。金色の線は円になります。'},{k:.64,name:'だ円',hint:'板を斜めに。輪は細長くなります。まだ閉じています。'},{k:1,name:'放物線',hint:'板を円すいの斜面と平行に。今度は輪が閉じません。'}];
 let mode='hunt',slope=0,clock=0,last=null,cutAt=0,drift=0,lift=0,depth=0,gesture=null,lesson=-1,answer=null,draw3D=null,revealAt=null,held=false,spawnAt=0,spawn=0,swipeCut=null,turnAt=0,cutHeight=h,azimuth=0;
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
@@ -74,7 +75,7 @@ function playCut(k,demo=false,offset=h,direction=0){
 }
 function restart(){
   mode='hunt';lesson=-1;answer=null;revealAt=null;next.hidden=true;practice.hidden=false;choices.hidden=true;quiz.disabled=true;spawnAt=clock;spawn=0;held=false;hold.textContent='動きを止める';hold.setAttribute('aria-pressed','false');
-  note.textContent='動く円すいを指でなぞって切ろう。指の向きで切り方が変わります。';
+  note.textContent='ハサミを動かすか、円すいを指でさっと横切ろう。';
   render();
 }
 for(const button of practice.querySelectorAll('[data-slope]'))button.onclick=()=>playCut(Number(button.dataset.slope));
@@ -104,41 +105,51 @@ function locate(event){
  const r=stage.getBoundingClientRect();
  return {x:360*(event.clientX-r.left)/r.width,y:305*(event.clientY-r.top)/r.height};
 }
-stage.addEventListener('pointerdown',e=>{
- if(mode!=='hunt'&&mode!=='cut')return;
- const start=locate(e);
- gesture={id:e.pointerId,start};stage.setPointerCapture(e.pointerId);if(e.cancelable)e.preventDefault();
+function appendPoint(event){
+ const p=locate(event),points=gesture.points;
+ const prior=points.at(-1);
+ if(!prior||Math.hypot(p.x-prior.x,p.y-prior.y)>.7)points.push(p);
+ bladeIcon.setAttribute('transform','translate('+p.x+' '+p.y+')');
+ swipe.setAttribute('d',points.map((v,i)=>(i?'L':'M')+v.x+' '+v.y).join(''));
+}
+function clearGesture(){
+ gesture=null;swipe.setAttribute('d','');bladeIcon.setAttribute('transform','translate(36 267)');
+}
+stage.addEventListener('pointerdown',event=>{
+ if(mode!=='hunt'&&!(reduced&&mode==='cut'))return;
+ gesture={id:event.pointerId,points:[]};
+ stage.setPointerCapture(event.pointerId);appendPoint(event);
+ if(event.cancelable)event.preventDefault();
 });
-stage.addEventListener('pointermove',e=>{
- if(gesture?.id!==e.pointerId)return;
- const {start}=gesture,p=locate(e);
- swipe.setAttribute('d','M'+start.x+' '+start.y+'L'+p.x+' '+p.y);
+stage.addEventListener('pointermove',event=>{
+ if(gesture?.id!==event.pointerId)return;
+ for(const sample of event.getCoalescedEvents?.()??[])appendPoint(sample);
+ appendPoint(event);
 });
-stage.addEventListener('pointerup',e=>{
- if(gesture?.id!==e.pointerId)return;
- const {start}=gesture,p=locate(e);gesture=null;swipe.setAttribute('d','');
- const dx=p.x-start.x,dy=p.y-start.y;
- if(Math.hypot(dx,dy)<27)return;
- if(!swipeCut){note.textContent='この表示では、下のボタンで切れます。';return;}
- const cut=swipeCut(start,p);
- if(!cut){note.textContent='円すいを横切るように、もう一度なぞってみよう。';return;}
- if(cut.outside){note.textContent='この向きではゲームの範囲外です。別の方向から切ってみよう。';return;}
+stage.addEventListener('pointerup',event=>{
+ if(gesture?.id!==event.pointerId)return;
+ appendPoint(event);
+ const {points}=gesture;clearGesture();
+ if(points.length<2)return;
+ if(!swipeCut){note.textContent='この表示では、下のボタンで切る向きを選べます。';return;}
+ const cut=swipeCut(points);
+ if(!cut){note.textContent='円すいに当たりませんでした。もう一度、円すいを横切ってみよう。';return;}
  playCut(cut.k,false,cut.height,cut.direction);
 });
-stage.addEventListener('pointercancel',()=>{gesture=null;swipe.setAttribute('d','');});
+stage.addEventListener('pointercancel',clearGesture);
 stage.addEventListener('touchmove',event=>{if(gesture&&event.cancelable)event.preventDefault();},{passive:false});
 function render(){
  const age=clock-cutAt;
  if(mode==='cut'&&age>=3800&&!reduced){
-   mode='hunt';spawn++;spawnAt=clock;gesture=null;
+   mode='hunt';spawn++;spawnAt=clock;clearGesture();
  }
  if(mode==='hunt'&&!gesture&&!held&&!reduced){
    const t=(clock-spawnAt)/1000;
    const fade=ease(t/.6);
    const offset=spawn*1.76;
-   drift=(.75+1.35*fade)*Math.sin(t*1.1+offset)+.38*Math.sin(t*2.4+offset);
-   lift=.52*Math.cos(t*1.48+offset)+.18*Math.sin(t*3);
-   depth=1.2*Math.sin(t*.82+offset+.8)+.24*Math.cos(t*2.1);
+   drift=(.90+2.40*fade)*Math.sin(t*1.1+offset)+.38*Math.sin(t*2.4+offset);
+   lift=.9*Math.cos(t*1.48+offset)+.24*Math.sin(t*3);
+   depth=1.95*Math.sin(t*.82+offset+.8)+.24*Math.cos(t*2.1);
    turnAt=t;
  }
  const cutAlpha=mode==='cut'&&!reduced?1-ease((age-3250)/550):1;
@@ -198,29 +209,42 @@ import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').then(
    raycaster.setFromCamera(pointer,camera);
    return raycaster.ray.direction.clone();
  }
- swipeCut=(start,end)=>{
-   const first=rayAt(start),last=rayAt(end),blade=first.cross(last).normalize();
-   if(blade.lengthSq()<.5)return null;
-   let hit=null;
-   for(let i=0;i<=30&&!hit;i++){
-     const f=i/30;
-     rayAt({x:start.x+(end.x-start.x)*f,y:start.y+(end.y-start.y)*f});
-     hit=raycaster.intersectObject(body,false)[0]??null;
-   }
-   if(!hit)return null;
-   const apex=vec(0,H/2,0).applyQuaternion(rotation).add(body.position);
+ swipeCut=points=>{
+   const apex=vec(0,H*SIZE/2,0).applyQuaternion(rotation).add(body.position);
    inverse.copy(rotation).invert();
-   const n=blade.applyQuaternion(inverse);
+   let best=null;
+   for(let i=1;i<points.length;i++){
+     const start=points[i-1],end=points[i],dx=end.x-start.x,dy=end.y-start.y;
+     const length=Math.hypot(dx,dy);
+     if(length<1)continue;
+     const count=Math.max(1,Math.ceil(length/4));
+     for(let j=0;j<=count;j++){
+       const f=j/count;
+       rayAt({x:start.x+f*dx,y:start.y+f*dy});
+       const hit=raycaster.intersectObject(body,false)[0];
+       if(!hit)continue;
+       const p=hit.point.clone().sub(apex).applyQuaternion(inverse).divideScalar(SIZE);
+       const score=Math.abs(p.y+H*.51);
+       if(!best||score<best.score)best={p,start,end,score};
+     }
+   }
+   if(!best)return null;
+   const first=points[0],last=points.at(-1);
+   const enough=Math.hypot(last.x-first.x,last.y-first.y)>=12;
+   const n=rayAt(enough?first:best.start).cross(rayAt(enough?last:best.end)).normalize().applyQuaternion(inverse);
    if(n.y<0)n.negate();
-   if(n.y<.69)return {outside:true};
-   let k=Math.hypot(n.x,n.z)/n.y;
-   const direction=Math.atan2(n.z,n.x);
-   const p=hit.point.clone().sub(apex).applyQuaternion(inverse);
-   if(k>1.045)return {outside:true};
-   if(k>.955)k=1;
-   const offset=-p.y-k*(p.x*Math.cos(direction)+p.z*Math.sin(direction));
-   if(offset<.10||offset>H-.12||k<1&&offset/(1-k)>H-.035)return {outside:true};
-   return {k,height:offset,direction};
+   const direction=Math.atan2(n.z,n.x),p=best.p;
+   const radial=p.x*Math.cos(direction)+p.z*Math.sin(direction);
+   const raw=Math.hypot(n.x,n.z)/Math.max(.001,n.y);
+   const heightAt=k=>-p.y-k*radial;
+   const fits=k=>heightAt(k)>.035&&heightAt(k)<H-.035&&(k===1||heightAt(k)/(1-k)<=H);
+   let k=raw>.94&&raw<=1.07&&fits(1)?1:Math.min(.87,raw);
+   if(k<.05)k=0;
+   if(!fits(k)){
+     for(let i=0;i<16&&!fits(k);i++)k*=.69;
+   }
+   const height=Math.max(.045,Math.min(H-.05,heightAt(k)));
+   return {k,height,direction};
  };
  draw3D=(points,phase,hasCut,opacity)=>{
   const demo=mode==='demo'||mode==='end';
@@ -228,11 +252,12 @@ import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').then(
   if(demo)rotation.identity();
   else rotation.setFromEuler(euler.set(.46+1.05*Math.sin(twist*.71),twist*.76,.85+1.20*Math.cos(twist*.94)));
   body.quaternion.copy(rotation);
-  body.position.set(drift,highest+lift-H/2,depth);
-  const apex=vec(0,H/2,0).applyQuaternion(rotation).add(body.position);
+  body.scale.setScalar(SIZE);offcut.scale.setScalar(SIZE);
+  body.position.set(drift,.28+lift,depth);
+  const apex=vec(0,H*SIZE/2,0).applyQuaternion(rotation).add(body.position);
   const c=Math.cos(azimuth),s=Math.sin(azimuth);
   const n=vec(slope*c,1,slope*s).normalize().applyQuaternion(rotation);
-  const center=vec(0,-cutHeight,0).applyQuaternion(rotation).add(apex);
+  const center=vec(0,-cutHeight*SIZE,0).applyQuaternion(rotation).add(apex);
   cutPlane.setFromNormalAndCoplanarPoint(n.clone().negate(),center);
   lower.transparent=opacity<.995;lower.opacity=opacity;upper.transparent=true;upper.opacity=opacity;
   capMaterial.transparent=opacity<.995;capMaterial.opacity=opacity;
@@ -246,7 +271,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').then(
   for(const o of border)o.visible=hasCut;
   let target=vec(drift*.56,-.16,0);
   if(hasCut){
-    const vertices=points.map(([x,y,z])=>vec(c*x-s*z,-y,s*x+c*z).applyQuaternion(rotation).add(apex));
+    const vertices=points.map(([x,y,z])=>vec(c*x-s*z,-y,s*x+c*z).multiplyScalar(SIZE).applyQuaternion(rotation).add(apex));
     const middle=vertices.reduce((sum,p)=>sum.add(p),vec(0,0,0)).multiplyScalar(1/vertices.length);
     for(let i=0;i<112;i++){
       const a=vertices[i],b=vertices[i+1],delta=b.clone().sub(a),o=border[i],l=delta.length();
@@ -257,7 +282,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').then(
     middle.toArray(capArray,112*9);vertices[112].toArray(capArray,112*9+3);vertices[0].toArray(capArray,112*9+6);
     capGeo.attributes.position.needsUpdate=true;capGeo.computeVertexNormals();
     target.lerp(middle,phase);
-    camera.position.copy(initial).lerp(target.clone().addScaledVector(n,9.8),phase);
+    camera.position.copy(initial).lerp(target.clone().addScaledVector(n,8.4),phase);
   }else{camera.position.copy(initial);}
   camera.up.copy(up);if(slope<.04&&hasCut)camera.up.lerp(vec(0,0,-1),phase);
   camera.lookAt(target);camera.updateMatrixWorld();
