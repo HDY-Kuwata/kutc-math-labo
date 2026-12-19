@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>逃げる円すいを切れ！</title>
+<style>
+html,body{margin:0;min-height:100%;background:#131e25;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cone-cut-freeflight{border-radius:0;border-width:0 1px}
+#cone-cut-freeflight .stage{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+</style>
+</head>
+<body>
+<style>
+#cone-cut-freeflight{max-width:590px;margin:auto;overflow:hidden;border:1px solid #516069;border-radius:16px;background:#131e25;color:#f5f8ec;font-family:"BIZ UDPGothic","Yu Gothic",sans-serif}
+#cone-cut-freeflight h2{margin:0;padding:12px;font-size:clamp(1.55rem,6vw,2.2rem)}
+#cone-cut-freeflight .stage{position:relative;aspect-ratio:1.18;max-height:360px;background:radial-gradient(ellipse at 50% 60%,#3c5360,#17232b 74%);touch-action:none;overflow:hidden}
+#cone-cut-freeflight canvas,#cone-cut-freeflight svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cone-cut-freeflight .slash{pointer-events:none}
+#cone-cut-freeflight .body{padding:10px 12px;display:grid;gap:8px}
+#cone-cut-freeflight p{margin:0;line-height:1.55;font-size:.89rem;min-height:3.1em}
+#cone-cut-freeflight .actions,#cone-cut-freeflight .choices{display:flex;flex-wrap:wrap;gap:6px}
+#cone-cut-freeflight button{min-height:44px;min-width:44px;padding:0 9px;border:1px solid #789091;border-radius:7px;background:#283b42;color:#f6fcf6;font:inherit;font-size:.8rem}
+#cone-cut-freeflight [data-quiz],#cone-cut-freeflight [data-next]{background:#aaf0d6;color:#182d26;font-weight:bold}
+#cone-cut-freeflight [hidden]{display:none!important}
+</style>
+<section id="cone-cut-freeflight">
+<h2>逃げる円すいを切れ！</h2>
+<div class="stage" aria-label="指でなぞって円すいを切る">
+<svg viewBox="0 0 360 305" role="img" aria-label="円すいと金色の切り口">
+<defs><linearGradient id="cone-cut-color"><stop stop-color="#29584e"/><stop offset=".47" stop-color="#8ac8ad"/><stop offset="1" stop-color="#366562"/></linearGradient></defs>
+<ellipse cx="180" cy="263" rx="102" ry="22" fill="#17232b"/>
+<g data-object><path d="M180 38L78 247Q180 283 282 247Z" fill="url(#cone-cut-color)" stroke="#aedcc5"/><ellipse cx="180" cy="247" rx="102" ry="23" fill="none" stroke="#325b52"/></g>
+<path data-cut fill="none" stroke="#ffe5aa" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<svg class="slash" viewBox="0 0 360 305" preserveAspectRatio="none" aria-hidden="true"><path data-swipe fill="none" stroke="#fff3c6" stroke-width="3" stroke-linecap="round"/></svg>
+</div>
+<div class="body">
+<p data-note>動く円すいを指でなぞって切ろう。指の向きで切り方が変わります。</p>
+<div class="actions" data-practice>
+<button type="button" data-slope="0">水平に切る</button><button type="button" data-slope=".58">斜めに切る</button><button type="button" data-hold aria-pressed="false">動きを止める</button><button type="button" data-quiz disabled>クイズへ</button>
+</div>
+<div class="choices" data-choices hidden aria-label="曲線の種類を選ぶ">
+<button type="button" data-choice="1">1種類</button><button type="button" data-choice="2">2種類</button><button type="button" data-choice="3">3種類</button><button type="button" data-choice="4">4種類</button><button type="button" data-choice="5">5種類</button>
+</div>
+<button type="button" data-next hidden>次へ</button>
+</div>
+</section>
+<script type="module">
+const root=document.getElementById('cone-cut-freeflight'),q=s=>root.querySelector(s);
+const stage=q('.stage'),note=q('[data-note]'),next=q('[data-next]'),hold=q('[data-hold]'),quiz=q('[data-quiz]');
+const practice=q('[data-practice]'),choices=q('[data-choices]'),svg=stage.querySelector('svg');
+const object=q('[data-object]'),fallbackCut=q('[data-cut]'),swipe=q('[data-swipe]');
+const H=3.45,h=.72,TAU=Math.PI*2, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lessons=[{k:0,name:'円',hint:'板を水平に。金色の線は円になります。'},{k:.64,name:'だ円',hint:'板を斜めに。輪は細長くなります。まだ閉じています。'},{k:1,name:'放物線',hint:'板を円すいの斜面と平行に。今度は輪が閉じません。'}];
+let mode='hunt',slope=0,clock=0,last=null,cutAt=0,drift=0,lift=0,depth=0,gesture=null,lesson=-1,answer=null,draw3D=null,revealAt=null,held=false,spawnAt=0,spawn=0,swipeCut=null,turnAt=0,cutHeight=h,azimuth=0;
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+function section(k,offset=h,count=112){
+ const cap=k?(1-offset/H)/k:Infinity,min=cap<1?Math.acos(cap):0;
+ return Array.from({length:count+1},(_,i)=>{
+  const a=min+(TAU-2*min)*i/count,y=offset/(1-k*Math.cos(a));
+  return [y*Math.cos(a),y,y*Math.sin(a)];
+ });
+}
+function playCut(k,demo=false,offset=h,direction=0){
+  if(demo){drift=0;lift=0;depth=0;turnAt=0;}
+  cutHeight=offset;azimuth=direction;slope=k;mode=demo?'demo':'cut';cutAt=clock;revealAt=demo?clock+1900:null;
+  if(!demo){quiz.disabled=false;note.textContent='金色の線が切り口。次は、向きを変えて切ってみよう。';}
+  else{next.hidden=true;note.textContent=lessons[lesson].hint;}
+  if(reduced){cutAt=clock-2500;if(demo)revealAt=clock;}
+  render();
+}
+function restart(){
+  mode='hunt';lesson=-1;answer=null;revealAt=null;next.hidden=true;practice.hidden=false;choices.hidden=true;quiz.disabled=true;spawnAt=clock;spawn=0;held=false;hold.textContent='動きを止める';hold.setAttribute('aria-pressed','false');
+  note.textContent='動く円すいを指でなぞって切ろう。指の向きで切り方が変わります。';
+  render();
+}
+for(const button of practice.querySelectorAll('[data-slope]'))button.onclick=()=>playCut(Number(button.dataset.slope));
+hold.onclick=()=>{
+ held=!held;hold.setAttribute('aria-pressed',String(held));
+ hold.textContent=held?'動かす':'動きを止める';
+};
+quiz.onclick=()=>{
+  mode='quiz';practice.hidden=true;choices.hidden=false;next.hidden=true;
+  note.textContent='このゲームで出る切り口は何種類？ 切る角度には上限があります。';
+  render();
+};
+for(const button of choices.querySelectorAll('[data-choice]'))button.onclick=()=>{
+  answer=Number(button.dataset.choice);choices.hidden=true;lesson=0;
+  playCut(lessons[lesson].k,true);
+};
+next.onclick=()=>{
+  lesson++;
+  if(lesson<lessons.length){playCut(lessons[lesson].k,true);return;}
+  if(lesson>lessons.length){restart();return;}
+  mode='end';
+  note.textContent=(answer===3?'正解！ ':'答えは ' )+'3種類。円、だ円、放物線。円すいを切るだけで、二次関数のグラフで見た放物線も現れます。';
+  next.textContent='また切ってみる';
+  render();
+};
+function locate(event){
+ const r=stage.getBoundingClientRect();
+ return {x:360*(event.clientX-r.left)/r.width,y:305*(event.clientY-r.top)/r.height};
+}
+stage.addEventListener('pointerdown',e=>{
+ if(mode!=='hunt'&&mode!=='cut')return;
+ const start=locate(e);
+ gesture={id:e.pointerId,start};stage.setPointerCapture(e.pointerId);if(e.cancelable)e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+ if(gesture?.id!==e.pointerId)return;
+ const {start}=gesture,p=locate(e);
+ swipe.setAttribute('d','M'+start.x+' '+start.y+'L'+p.x+' '+p.y);
+});
+stage.addEventListener('pointerup',e=>{
+ if(gesture?.id!==e.pointerId)return;
+ const {start}=gesture,p=locate(e);gesture=null;swipe.setAttribute('d','');
+ const dx=p.x-start.x,dy=p.y-start.y;
+ if(Math.hypot(dx,dy)<27)return;
+ if(!swipeCut){note.textContent='この表示では、下のボタンで切れます。';return;}
+ const cut=swipeCut(start,p);
+ if(!cut){note.textContent='円すいを横切るように、もう一度なぞってみよう。';return;}
+ if(cut.outside){note.textContent='この向きではゲームの範囲外です。別の方向から切ってみよう。';return;}
+ playCut(cut.k,false,cut.height,cut.direction);
+});
+stage.addEventListener('pointercancel',()=>{gesture=null;swipe.setAttribute('d','');});
+stage.addEventListener('touchmove',event=>{if(gesture&&event.cancelable)event.preventDefault();},{passive:false});
+function render(){
+ const age=clock-cutAt;
+ if(mode==='cut'&&age>=3800&&!reduced){
+   mode='hunt';spawn++;spawnAt=clock;gesture=null;
+ }
+ if(mode==='hunt'&&!gesture&&!held&&!reduced){
+   const t=(clock-spawnAt)/1000;
+   const fade=ease(t/.6);
+   const offset=spawn*1.76;
+   drift=(.75+1.35*fade)*Math.sin(t*1.1+offset)+.38*Math.sin(t*2.4+offset);
+   lift=.52*Math.cos(t*1.48+offset)+.18*Math.sin(t*3);
+   depth=1.2*Math.sin(t*.82+offset+.8)+.24*Math.cos(t*2.1);
+   turnAt=t;
+ }
+ const cutAlpha=mode==='cut'&&!reduced?1-ease((age-3250)/550):1;
+ const pulse=mode==='cut'&&age>2450&&age<3250?.72+.28*Math.cos((age-2450)*Math.PI/400):1;
+ const opacity=cutAlpha*pulse*(mode==='hunt'&&!reduced?ease((clock-spawnAt)/480):1);
+ if(revealAt!==null&&clock>=revealAt){
+   revealAt=null;next.hidden=false;next.textContent=lesson<2?'次の切り方を見る':'答えを見る';
+   note.textContent=lessons[lesson].name+'。'+lessons[lesson].hint;
+ }
+ const hasCut=mode!=='hunt',phase=hasCut?ease((clock-cutAt-310)/1000):0;
+ const points=hasCut?section(slope,cutHeight):[];
+ if(draw3D){draw3D(points,phase,hasCut,opacity);return;}
+ object.setAttribute('transform','translate('+(drift*30)+' '+(-lift*36)+')');
+ object.style.opacity=String(opacity*(hasCut?1-.40*phase:1));
+ fallbackCut.style.opacity=opacity;
+ const face=hasCut?phase:0;
+ const path=points.map(([x,y,z],i)=>{
+   const a=[180+drift*32+30*x+11*z,42+60*y+9*z],b=[147+34*x*Math.hypot(1,slope),151-35*z];
+   return (i?'L':'M')+(a[0]+(b[0]-a[0])*face)+' '+(a[1]+(b[1]-a[1])*face);
+ }).join('');
+ fallbackCut.setAttribute('d',path);
+}
+function tick(now){if(last!==null)clock+=Math.min(70,now-last);last=now;render();if(!reduced&&root.isConnected)requestAnimationFrame(tick);}
+render();if(!reduced)requestAnimationFrame(tick);
+import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').then(T=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.1,70),renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+ renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+ const vec=(x,y,z)=>new T.Vector3(x,y,z), up=vec(0,1,0), highest=1.9;
+ scene.add(new T.HemisphereLight(0xd5f6ff,0x415756,2.3));
+ const key=new T.DirectionalLight(0xe0ffe6,3.15);key.position.set(-3,6,5);scene.add(key);
+ const rim=new T.DirectionalLight(0x76adff,2.25);rim.position.set(5,1,-6);scene.add(rim);
+ const floor=new T.Mesh(new T.CircleGeometry(6.7,88),new T.MeshStandardMaterial({color:0x3c5058,metalness:.36,roughness:.60}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=-4.45;scene.add(floor);
+ const plinth=new T.Mesh(new T.TorusGeometry(6.4,.026,7,96),new T.MeshBasicMaterial({color:0x6b9690}));
+ plinth.rotation.x=-Math.PI/2;plinth.position.y=-4.40;scene.add(plinth);
+ const cutPlane=new T.Plane(), opposite=new T.Plane();
+ const material=new T.MeshPhysicalMaterial({color:0x589f85,metalness:.29,roughness:.34,clearcoat:.75,side:T.DoubleSide});
+ const lower=material.clone(),upper=material.clone();upper.clippingPlanes=[opposite];
+ const geo=new T.ConeGeometry(H,H,100);
+ const body=new T.Mesh(geo,lower),offcut=new T.Mesh(geo,upper);
+ scene.add(body,offcut);
+ const capMaterial=new T.MeshStandardMaterial({color:0x74a995,side:T.DoubleSide,roughness:.61});
+ const capGeo=new T.BufferGeometry(),capArray=new Float32Array(113*9);
+ capGeo.setAttribute('position',new T.BufferAttribute(capArray,3));
+ const cap=new T.Mesh(capGeo,capMaterial);cap.frustumCulled=false;scene.add(cap);
+ const bright=new T.MeshBasicMaterial({color:0xffdda3});
+ const tube=new T.CylinderGeometry(1,1,1,8);
+ const border=Array.from({length:112},()=>{const o=new T.Mesh(tube,bright);scene.add(o);return o;});
+ const initial=vec(6.0,4.15,13.8);
+ function resize(){camera.aspect=stage.clientWidth/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight,false);render();}
+ const observer=new ResizeObserver(resize);
+ const rotation=new T.Quaternion(), inverse=new T.Quaternion(), euler=new T.Euler();
+ const raycaster=new T.Raycaster(), pointer=new T.Vector2();
+ function rayAt(p){
+   pointer.set(p.x/180-1,1-p.y/152.5);
+   raycaster.setFromCamera(pointer,camera);
+   return raycaster.ray.direction.clone();
+ }
+ swipeCut=(start,end)=>{
+   const first=rayAt(start),last=rayAt(end),blade=first.cross(last).normalize();
+   if(blade.lengthSq()<.5)return null;
+   let hit=null;
+   for(let i=0;i<=30&&!hit;i++){
+     const f=i/30;
+     rayAt({x:start.x+(end.x-start.x)*f,y:start.y+(end.y-start.y)*f});
+     hit=raycaster.intersectObject(body,false)[0]??null;
+   }
+   if(!hit)return null;
+   const apex=vec(0,H/2,0).applyQuaternion(rotation).add(body.position);
+   inverse.copy(rotation).invert();
+   const n=blade.applyQuaternion(inverse);
+   if(n.y<0)n.negate();
+   if(n.y<.69)return {outside:true};
+   let k=Math.hypot(n.x,n.z)/n.y;
+   const direction=Math.atan2(n.z,n.x);
+   const p=hit.point.clone().sub(apex).applyQuaternion(inverse);
+   if(k>1.045)return {outside:true};
+   if(k>.955)k=1;
+   const offset=-p.y-k*(p.x*Math.cos(direction)+p.z*Math.sin(direction));
+   if(offset<.10||offset>H-.12||k<1&&offset/(1-k)>H-.035)return {outside:true};
+   return {k,height:offset,direction};
+ };
+ draw3D=(points,phase,hasCut,opacity)=>{
+  const demo=mode==='demo'||mode==='end';
+  const twist=turnAt+spawn*1.4;
+  if(demo)rotation.identity();
+  else rotation.setFromEuler(euler.set(.46+1.05*Math.sin(twist*.71),twist*.76,.85+1.20*Math.cos(twist*.94)));
+  body.quaternion.copy(rotation);
+  body.position.set(drift,highest+lift-H/2,depth);
+  const apex=vec(0,H/2,0).applyQuaternion(rotation).add(body.position);
+  const c=Math.cos(azimuth),s=Math.sin(azimuth);
+  const n=vec(slope*c,1,slope*s).normalize().applyQuaternion(rotation);
+  const center=vec(0,-cutHeight,0).applyQuaternion(rotation).add(apex);
+  cutPlane.setFromNormalAndCoplanarPoint(n.clone().negate(),center);
+  lower.transparent=opacity<.995;lower.opacity=opacity;upper.transparent=true;upper.opacity=opacity;
+  capMaterial.transparent=opacity<.995;capMaterial.opacity=opacity;
+  bright.transparent=opacity<.995;bright.opacity=opacity;
+  if(Boolean(lower.clippingPlanes?.length)!==hasCut){lower.clippingPlanes=hasCut?[cutPlane]:[];lower.needsUpdate=true;}
+  offcut.visible=hasCut&&phase<.97;
+  const shift=vec(0,2.8*phase,0).addScaledVector(n,phase*.7);
+  offcut.position.copy(body.position).add(shift);offcut.rotation.copy(body.rotation);
+  opposite.setFromNormalAndCoplanarPoint(n,center.clone().add(shift));
+  cap.visible=hasCut;
+  for(const o of border)o.visible=hasCut;
+  let target=vec(drift*.56,-.16,0);
+  if(hasCut){
+    const vertices=points.map(([x,y,z])=>vec(c*x-s*z,-y,s*x+c*z).applyQuaternion(rotation).add(apex));
+    const middle=vertices.reduce((sum,p)=>sum.add(p),vec(0,0,0)).multiplyScalar(1/vertices.length);
+    for(let i=0;i<112;i++){
+      const a=vertices[i],b=vertices[i+1],delta=b.clone().sub(a),o=border[i],l=delta.length();
+      o.position.copy(a).addScaledVector(delta,.5).addScaledVector(n,.027);
+      o.scale.set(.036,l,.036);o.quaternion.setFromUnitVectors(up,delta.normalize());
+      middle.toArray(capArray,i*9);a.toArray(capArray,i*9+3);b.toArray(capArray,i*9+6);
+    }
+    middle.toArray(capArray,112*9);vertices[112].toArray(capArray,112*9+3);vertices[0].toArray(capArray,112*9+6);
+    capGeo.attributes.position.needsUpdate=true;capGeo.computeVertexNormals();
+    target.lerp(middle,phase);
+    camera.position.copy(initial).lerp(target.clone().addScaledVector(n,9.8),phase);
+  }else{camera.position.copy(initial);}
+  camera.up.copy(up);if(slope<.04&&hasCut)camera.up.lerp(vec(0,0,-1),phase);
+  camera.lookAt(target);camera.updateMatrixWorld();
+  body.updateMatrixWorld();
+  renderer.render(scene,camera);
+ };
+ resize();stage.insertBefore(renderer.domElement,q('.slash'));svg.style.visibility='hidden';observer.observe(stage);
+ renderer.domElement.addEventListener('webglcontextlost',()=>{draw3D=null;swipeCut=null;observer.disconnect();renderer.domElement.remove();svg.style.visibility='';render();});
+}).catch(()=>{draw3D=null;swipeCut=null;render();});
+</script>
+
+</body>
+</html>
