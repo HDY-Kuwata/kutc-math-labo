@@ -10,7 +10,7 @@ main{max-width:640px;margin:auto}
 h1{font-size:clamp(18px,5vw,25px);margin:0 0 8px}
 nav{margin:0 0 18px}
 .lesson-nav-heading{margin:0 0 8px;font-size:16px;font-weight:700}
-.lesson-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}
+.lesson-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:8px}
 nav a{display:grid;gap:2px;min-height:60px;padding:8px 36px 8px 12px;position:relative;border:1px solid #a8c3d4;border-radius:9px;background:#fff;color:#174c68;text-decoration:none}
 nav a strong{font-size:15px;line-height:1.35}
 nav a span{font-size:13px;color:#365568}
@@ -18,14 +18,14 @@ nav a::after{content:'›';position:absolute;inset-inline-end:13px;top:50%;trans
 nav a:hover,nav a:focus-visible{border-color:#276481;text-decoration:underline}
 nav [aria-current]{background:#e3eef4;border-color:#276481}
 nav [aria-current]::after{content:'';width:9px;height:9px;border-radius:50%;background:#276481}
-#sum-of-cubes{padding:0}
+#sum-of-cubes,#integral-one{padding:0}
 button{min-height:44px;border:0;border-radius:8px;padding:0 10px;background:#173f50;color:#fff;font:inherit;cursor:pointer}
 input[type=range]{min-height:35px;accent-color:#235e76}
 </style>
 <main>
 <nav aria-labelledby="lesson-nav-heading">
   <p id="lesson-nav-heading" class="lesson-nav-heading">教材を選ぶ</p>
-  <div class="lesson-links"><a href="../cubic-expansion/" aria-current="page"><strong>(a+b)³ の展開</strong><span>立方体を回して数える</span></a><a href="../sum-of-cubes/"><strong>(a+b)(a²−ab+b²) の展開</strong><span>同じ形が打ち消し合う</span></a></div>
+  <div class="lesson-links"><a href="../cubic-expansion/" aria-current="page"><strong>(a+b)³ の展開</strong><span>立方体を回して数える</span></a><a href="../sum-of-cubes/"><strong>(a+b)(a²−ab+b²) の展開</strong><span>同じ形が打ち消し合う</span></a><a href="../improper-integral/"><strong>広義積分</strong><span>境界を動かして、面積と角度を追う</span></a></div>
 </nav>
 <h1>立方体を回して考える (a+b)³ の展開</h1><p>途中で映像が止まります。立方体を指で回して、緑のブロックを数えてみましょう。</p>
 <section id="cubic-expansion" aria-label="立方体を切って立方の展開を理解する">
