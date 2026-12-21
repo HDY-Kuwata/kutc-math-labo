@@ -8,12 +8,16 @@
 body{margin:0;padding:12px 12px 72px;background:#f5f8fa;color:#182533;font:15px system-ui,sans-serif}
 main{max-width:640px;margin:auto}
 h1{font-size:clamp(18px,5vw,25px);margin:0 0 8px}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 12px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;border-radius:8px;color:#174c68;font-size:13px}
+nav [aria-current]{background:#dfedf4;font-weight:700;text-decoration:none}
+#sum-of-cubes{padding:0}
 button{min-height:44px;border:0;border-radius:8px;padding:0 10px;background:#173f50;color:#fff;font:inherit;cursor:pointer}
 input[type=range]{min-height:35px;accent-color:#235e76}
 </style>
 <main>
-<h1>立方体を回して考える (a+b)³ の展開</h1>
-<p>途中で映像が止まります。立方体を指で回して、緑のブロックを数えてみましょう。</p>
+<nav aria-label="高専数学アニメーションの教材"><a href="../cubic-expansion/" aria-current="page">(a+b)³ の展開</a><a href="../sum-of-cubes/">(a+b)(a²−ab+b²) の展開</a></nav>
+<h1>立方体を回して考える (a+b)³ の展開</h1><p>途中で映像が止まります。立方体を指で回して、緑のブロックを数えてみましょう。</p>
 <section id="cubic-expansion" aria-label="立方体を切って立方の展開を理解する">
   <h2>立方体を切ると、何が見える？</h2>
   <div class="cubic-stage">
